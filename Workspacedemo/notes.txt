@@ -1,0 +1,1 @@
+Try a goal like: Add a farewell() function to hello.py

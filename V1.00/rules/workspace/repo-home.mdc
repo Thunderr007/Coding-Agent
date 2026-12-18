@@ -1,0 +1,25 @@
+---
+description: GitHub/HF catalog and staging live in Kal new\REPO
+alwaysApply: true
+---
+
+# REPO home (GitHub & Hugging Face)
+
+All GitHub / Hugging Face **catalog, account notes, model cards, upload staging, and capability docs** live here:
+
+`C:\Kal new\REPO`
+
+## Do
+
+- Put new HF model cards, Modelfile copies for upload, and upload checklists under `REPO\huggingface\<repo-name>\`
+- Put GitHub-side repo notes / README drafts under `REPO\github\`
+- Keep inventory updated in `REPO\GITHUB.md`, `REPO\HUGGINGFACE.md`, `REPO\ACCOUNTS.md`, `REPO\CAPABILITIES.md`
+
+## Do not
+
+- Do **not** create `_hf_upload`, model cards, or GH/HF inventory files inside `Personal Projects`
+- Do **not** `git init` inside `REPO`
+- Do **not** store tokens/secrets in `REPO`
+- Do **not** move live app code or the working Ollama GGUF into `REPO` (weights stay next to the project Modelfile; upload from there or copy into staging when uploading)
+
+Personal Projects = code + local runtime. REPO = remote hosting catalog + staging.

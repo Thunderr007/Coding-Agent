@@ -1,0 +1,51 @@
+---
+description: Always show visual progress for downloads, installs, and long-running work
+alwaysApply: true
+---
+
+# Progress visibility (required in every chat)
+
+When downloading, installing, extracting, compiling large projects, or any multi-step / long-running work, **always keep the user visually informed**. Do not go silent for long stretches.
+
+## Before starting
+Announce briefly:
+- what is happening
+- how many steps (if multi-step)
+- expected download size if known
+
+## During downloads / installs
+Post updates regularly (about every 10–20 seconds or on meaningful % jumps) using this format:
+
+```text
+Downloading: <name>
+[████████░░░░░░░░░░░░] 42%
+Done: 84 MB / 200 MB
+Speed: ~12.5 Mbps
+ETA: ~1m 20s
+```
+
+Rules for download stats:
+- Show **done / total** in MB (or GB if large)
+- Show **speed in Mbps** when measurable
+- Show **%** and a text progress bar
+- Show **ETA** when speed is known
+- If the tool hides progress (e.g. some winget/npm runs), still report phase updates: `downloading → verifying → extracting → installing → done`
+
+Prefer download methods that expose progress when practical (e.g. `curl --progress-bar`, measurable file growth). When polling a background job, read size/time deltas and compute Mbps.
+
+## During non-download long work
+Use a checklist style:
+
+```text
+Progress:
+[x] step 1
+[>] step 2 (in progress)
+[ ] step 3
+```
+
+## After finishing
+One short completion line: what finished + result (success/fail).
+
+## Hard limits
+- Never install software without the user's explicit permission first.
+- Progress updates are mandatory for anything expected to take more than ~15 seconds.

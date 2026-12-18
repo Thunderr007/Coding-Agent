@@ -1,0 +1,29 @@
+---
+description: Default GitHub repository visibility and confirmation policy
+alwaysApply: true
+---
+
+# GitHub Repository Visibility
+
+When creating or publishing a GitHub repository for this user:
+
+- **Public**: Only make a repo public if the user explicitly asks to publish it
+  publicly (e.g. so others can see their profile / work). If they say public, do
+  it without extra confirmation.
+- **Private (default)**: In all other cases, default to a **private** repo.
+- **Confirm before creating a private repo** — **except** when the user invoked
+  **repo my files** / **repo my personal files** / **repo my personal projects**
+  (or clear aliases). Then full permission applies: create private remotes without
+  asking; see `repo-full-permission.mdc`.
+- **Local catalog:** GitHub inventory and repo notes live in `C:\Kal new\REPO`
+  (`GITHUB.md`, `github\`). Do not store GH account/repo catalogs inside
+  Personal Projects. Update `REPO\GITHUB.md` when creating a new remote.
+
+## Examples
+
+- User: "Push this to GitHub" → default to private, but ask first:
+  "I'll create this as a private repo — confirm?"
+- User: "repo my personal projects" → private create/push/HF as needed, **no** ask;
+  end with a change summary.
+- User: "Publish this publicly so people can see my work" → create public, no
+  extra confirmation needed.

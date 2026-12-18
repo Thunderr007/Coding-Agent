@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Personal Coding Agent</title>
+<style>
+  html, body { height: 100%; margin: 0; background: #0f1115; color: #d7dde8;
+    font-family: Segoe UI, system-ui, sans-serif; display: flex; align-items: center; justify-content: center; }
+  .box { text-align: center; opacity: 0.9; }
+  p { margin: 0; font-size: 13px; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <p id="msg">Starting local engine…</p>
+  </div>
+<script>
+  const TARGET = "http://127.0.0.1:7865/?v=live";
+  const HEALTH = "http://127.0.0.1:7865/api/health";
+  let n = 0;
+  async function go() {
+    n += 1;
+    try {
+      const r = await fetch(HEALTH, { cache: "no-store" });
+      if (r.ok) { location.replace(TARGET); return; }
+    } catch (e) {}
+    document.getElementById("msg").textContent = n > 40
+      ? "Engine is slow to start. Still waiting…"
+      : "Starting local engine…";
+    setTimeout(go, 250);
+  }
+  go();
+</script>
+</body>
+</html>

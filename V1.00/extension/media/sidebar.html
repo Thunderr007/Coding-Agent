@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';" />
+<style>
+  :root { color-scheme: dark; }
+  html, body { height: 100%; }
+  body {
+    font-family: var(--vscode-font-family);
+    color: var(--vscode-foreground);
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    box-sizing: border-box;
+  }
+  header {
+    padding: 8px 10px 6px;
+    border-bottom: 1px solid var(--vscode-panel-border, #333);
+    flex-shrink: 0;
+  }
+  .chip {
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #888; flex-shrink: 0; }
+  .dot.up { background: #3fb950; }
+  .dot.down { background: #f85149; }
+  .settings { display: none; padding-top: 8px; }
+  .settings.open { display: block; }
+  label { display: block; font-size: 11px; opacity: 0.75; margin: 6px 0 3px; }
+  input, textarea {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--vscode-input-background);
+    color: var(--vscode-input-foreground);
+    border: 1px solid var(--vscode-input-border, #444);
+    padding: 6px 8px;
+    border-radius: 2px;
+  }
+  #thread {
+    flex: 1;
+    overflow: auto;
+    padding: 10px;
+    font-size: 12px;
+  }
+  .msg { margin-bottom: 12px; }
+  .msg .who { font-size: 10px; opacity: 0.6; margin-bottom: 4px; text-transform: uppercase; }
+  .plan { margin: 0; padding-left: 18px; }
+  .plan li { margin: 4px 0; }
+  .diff {
+    margin-top: 8px;
+    border: 1px solid var(--vscode-panel-border, #333);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .diff h4 {
+    margin: 0;
+    padding: 6px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--vscode-editor-background);
+  }
+  .diff pre {
+    margin: 0;
+    padding: 8px;
+    font-size: 11px;
+    white-space: pre-wrap;
+    max-height: 220px;
+    overflow: auto;
+  }
+  .add { color: #3fb950; }
+  .del { color: #f85149; }
+  .err { color: var(--vscode-errorForeground); }
+  .muted { opacity: 0.7; }
+  footer {
+    flex-shrink: 0;
+    border-top: 1px solid var(--vscode-panel-border, #333);
+    padding: 8px 10px 10px;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  button { cursor: pointer; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  #goal { min-height: 56px; resize: vertical; }
+  a.link { font-size: 11px; cursor: pointer; opacity: 0.8; text-decoration: underline; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="chip">
+      <span class="dot down" id="dot"></span>
+      <span id="chip">Local · sidecar checking…</span>
+      <a class="link" id="toggleSettings">settings</a>
+    </div>
+    <div class="settings" id="settings">
+      <label>Workspace (Personal Projects only)</label>
+      <input id="workspace" value="{{WORKSPACE}}" />
+      <label>Model</label>
+      <input id="model" value="qwen2.5-coder:1.5b" />
+      <label>Preview URL</label>
+      <input id="url" placeholder="file:///C:/Kal%20new/... or http://127.0.0.1:7860" />
+      <div class="row">
+        <button id="preview">Simple Browser</button>
+        <button id="external">System browser</button>
+      </div>
+      <label>Commit message</label>
+      <input id="commitMsg" placeholder="Short message (no Cursor credit)" />
+    </div>
+  </header>
+  <div id="thread">
+    <div class="msg muted">
+      Personal Coding Agent — local Ollama only. Type a goal, Plan, review diffs, then Apply.
+    </div>
+  </div>
+  <footer>
+    <label>Goal</label>
+    <textarea id="goal" placeholder="What should change in this workspace?"></textarea>
+    <div class="row">
+      <button id="plan">Plan</button>
+      <button id="apply" disabled>Apply diffs</button>
+      <button id="health">Recheck</button>
+    </div>
+    <div class="row">
+      <button id="gitStatus">Git status</button>
+      <button id="gitCommit">Commit</button>
+      <button id="gitPush">Push</button>
+    </div>
+  </footer>
+  <script>
+    const vscode = acquireVsCodeApi();
+    const $ = (id) => document.getElementById(id);
+    const thread = $("thread");
+    let lastPatches = [];
+
+    $("toggleSettings").onclick = () => $("settings").classList.toggle("open");
+
+    function append(html) {
+      const wrap = document.createElement("div");
+      wrap.className = "msg";
+      wrap.innerHTML = html;
+      thread.appendChild(wrap);
+      thread.scrollTop = thread.scrollHeight;
+    }
+    function workspace() { return $("workspace").value.trim(); }
+
+    $("health").onclick = () => vscode.postMessage({ type: "health" });
+    $("plan").onclick = () => {
+      const goal = $("goal").value.trim();
+      if (!goal) { append("<p class='err'>Enter a goal first.</p>"); return; }
+      $("plan").disabled = true;
+      append("<p class='muted'>Planning with local Ollama…</p>");
+      vscode.postMessage({ type: "plan", workspace: workspace(), goal: goal, model: $("model").value });
+    };
+    $("apply").onclick = () => {
+      if (!lastPatches.length) return;
+      $("apply").disabled = true;
+      vscode.postMessage({ type: "apply", workspace: workspace(), patches: lastPatches });
+    };
+    $("gitStatus").onclick = () => vscode.postMessage({ type: "gitStatus", workspace: workspace() });
+    $("gitCommit").onclick = () => {
+      const message = $("commitMsg").value.trim();
+      if (!message) {
+        $("settings").classList.add("open");
+        append("<p class='err'>Set a commit message in settings.</p>");
+        return;
+      }
+      vscode.postMessage({ type: "gitCommit", workspace: workspace(), message });
+    };
+    $("gitPush").onclick = () => vscode.postMessage({ type: "gitPush", workspace: workspace() });
+    $("preview").onclick = () => vscode.postMessage({ type: "preview", url: $("url").value.trim() });
+    $("external").onclick = () => vscode.postMessage({ type: "external", url: $("url").value.trim() });
+
+    window.addEventListener("message", (e) => {
+      const msg = e.data;
+      if (msg.type === "health") {
+        const d = msg.data;
+        const up = !!(d.ollama);
+        $("dot").className = "dot " + (d.ok && up ? "up" : "down");
+        $("chip").textContent = "Local · sidecar " + (d.ok ? "up" : "down") + " · Ollama " + (up ? "up" : "down") + " · " + ((d.models || [])[0] || "no model");
+        if (d.models && d.models.length && !$("model").value) $("model").value = d.models[0];
+      }
+      if (msg.type === "plan") {
+        $("plan").disabled = false;
+        const d = msg.data;
+        lastPatches = d.patches || [];
+        $("apply").disabled = lastPatches.length === 0;
+        let html = "<div class='who'>Agent · " + escape(d.model || "") + "</div>";
+        if (d.plan && d.plan.length) {
+          html += "<ol class='plan'>" + d.plan.map((s) => "<li>" + escape(String(s)) + "</li>").join("") + "</ol>";
+        }
+        html += "<p>" + escape(d.reply || "") + "</p>";
+        lastPatches.forEach((p) => {
+          html += "<div class='diff'><h4>" + escape(p.path) + "</h4><pre>" + colorDiff(p.before || "", p.after || "") + "</pre></div>";
+        });
+        if (!lastPatches.length) html += "<p class='muted'>No file patches. Nothing to apply.</p>";
+        else html += "<p class='muted'>" + lastPatches.length + " file(s) ready. Review, then Apply diffs.</p>";
+        append(html);
+      }
+      if (msg.type === "applied") {
+        $("apply").disabled = true;
+        lastPatches = [];
+        append("<p>Wrote: " + escape((msg.data.written || []).join(", ")) + "</p>");
+      }
+      if (msg.type === "git") {
+        append("<div class='who'>Git</div><pre>" + escape(msg.data.output || JSON.stringify(msg.data, null, 2)) + "</pre>");
+      }
+      if (msg.type === "error") {
+        $("plan").disabled = false;
+        $("apply").disabled = lastPatches.length === 0;
+        $("dot").className = "dot down";
+        append("<p class='err'>" + escape(msg.message) + "</p>");
+      }
+    });
+
+    function colorDiff(before, after) {
+      if (before === after) return "<span class='muted'>(unchanged)</span>";
+      const a = before.split("\n");
+      const b = after.split("\n");
+      const lines = [];
+      const n = Math.max(a.length, b.length);
+      for (let i = 0; i < n && lines.length < 80; i++) {
+        if (a[i] === b[i]) continue;
+        if (a[i] !== undefined) lines.push("<span class='del'>- " + escape(a[i]) + "</span>");
+        if (b[i] !== undefined) lines.push("<span class='add'>+ " + escape(b[i]) + "</span>");
+      }
+      return lines.join("\n") || "<span class='muted'>(file replaced)</span>";
+    }
+    function escape(s) {
+      return String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+    }
+    vscode.postMessage({ type: "health" });
+  </script>
+</body>
+</html>

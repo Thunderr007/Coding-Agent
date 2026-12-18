@@ -1,0 +1,18 @@
+{
+  "cursorUser": {
+    "files.autoSave": "afterDelay",
+    "git.scanRepositories": [
+      "C:\\Kal new\\Personal Projects"
+    ],
+    "git.autoRepositoryDetection": false
+  },
+  "vscodeUser": {
+    "files.autoSave": "afterDelay"
+  },
+  "workspace": {
+    "git.scanRepositories": [
+      "C:\\Kal new\\Personal Projects"
+    ],
+    "git.autoRepositoryDetection": false
+  }
+}

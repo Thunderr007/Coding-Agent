@@ -1,0 +1,44 @@
+---
+description: Versioned fine-tune/Colab project folders (V1.02+) with notebook + raw files
+alwaysApply: true
+---
+
+# Versioned fine-tune / Colab packages
+
+When building or improving a **local LLM fine-tune** (dataset + Colab train + GGUF/LoRA + Modelfile), ship a **new version folder** — do not overwrite the previous version.
+
+## Version folders
+
+- Name: `V1.01`, `V1.02`, `V1.03`, … (bump the last number for each improvement pass)
+- Prefer under the project’s fine-tune area (e.g. `Agent for Hospital systems/FineTune process and dataset/V1.0x/`)
+- Leave older `V1.0x` folders intact as archives
+
+## Required layout (every new version)
+
+```text
+V1.0x/
+├── README.md
+├── PLAN.md
+├── COLAB_V2.md                 (or COLAB.md — PC vs Colab map)
+├── Fine Tuning Process.md      (pasteable cells / human reference)
+├── Modelfile.v2                (or Modelfile — Ollama; never edit locked prior Modelfile)
+├── data/                       (specialties, train.jsonl, eval.jsonl)
+├── scripts/                    (generate_dataset.py, eval_*.py)
+├── adapters/                   (download LoRA here after Colab)
+├── gguf/                       (download GGUF here after Colab)
+└── google colab notebook/
+    ├── README.md
+    └── V1.0x_Colab_Train.ipynb   # upload-ready Colab notebook
+```
+
+## Always include
+
+1. **Google Colab `.ipynb`** in `google colab notebook/` so the user can **File → Upload notebook** and run without pasting cells
+2. **Raw/reference files** listed above so they can read scripts, data notes, PLAN, Modelfile, and Colab guides without opening only the notebook
+3. Notebook cells must still **save + download LoRA** and **export + download GGUF**
+
+## Do not
+
+- Scatter a new train across old folders without a new `V1.0x`
+- Ship only a notebook with no companion `scripts/`, `data/`, PLAN, or Modelfile
+- Edit a previous version’s locked Modelfile in place — add a new Modelfile in the new version folder

@@ -1,0 +1,20 @@
+---
+description: Use WinRAR for archives. Do not install or use 7-Zip.
+alwaysApply: true
+---
+
+# Use WinRAR, not 7-Zip
+
+WinRAR is already installed. Use it for every `.zip`, `.rar`, and `.7z` extract, list, or pack.
+
+## Commands
+
+- Extract: `"C:\Program Files\WinRAR\WinRAR.exe" x -y "ARCHIVE" "DEST\"`
+- List: `"C:\Program Files\WinRAR\WinRAR.exe" l "ARCHIVE"`
+- `Rar.exe` and `UnRAR.exe` in that same folder are allowed.
+
+## Do not
+
+- Do not download, install, or run `7z.exe`, 7-Zip, or a portable 7-Zip.
+- Do not use `Expand-Archive` when WinRAR can open the archive.
+- If WinRAR is missing, stop and say so. Do not install 7-Zip as a substitute.

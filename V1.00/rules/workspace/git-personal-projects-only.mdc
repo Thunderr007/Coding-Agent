@@ -1,0 +1,16 @@
+---
+description: Git may only stage/commit files inside Personal Projects
+alwaysApply: true
+---
+
+# Git: Personal Projects only
+
+Hard rule for this machine:
+
+- The only Git repo is `C:\Kal new\Personal Projects`.
+- Never `git init` anywhere else.
+- Never `git add`, `git commit`, `git push`, `git pull`, or stage files from:
+  - `C:\Kal new\placement trainning`
+  - `C:\Kal new` root
+  - any path outside `C:\Kal new\Personal Projects`
+- If a commit is requested and files outside Personal Projects are involved, skip those files and tell the user they are excluded on purpose.

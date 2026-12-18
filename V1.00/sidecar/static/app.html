@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Personal Coding Agent</title>
+<style>
+  :root { color-scheme: dark; --bg:#0f1115; --panel:#161a22; --line:#2a3140; --txt:#d7dde8; --dim:#8b95a7; --acc:#3b82f6; --ok:#34d399; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: Segoe UI, system-ui, sans-serif;
+    color: var(--txt); background: var(--bg);
+    display: flex; flex-direction: column;
+  }
+  .top {
+    height: 40px; display: flex; align-items: center; gap: 8px;
+    padding: 0 10px; font-size: 12px; flex-shrink: 0;
+    border-bottom: 1px solid var(--line); background: #12151c;
+  }
+  #chip { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  #wsLabel { flex-shrink: 0; opacity: 0.65; }
+  select {
+    background: #1c2230; color: var(--txt); border: 1px solid var(--line);
+    border-radius: 4px; padding: 3px 6px; font: inherit; max-width: 220px;
+  }
+  .bot {
+    display: flex; align-items: center; gap: 16px;
+    padding: 5px 12px; flex-shrink: 0;
+    border-top: 1px solid var(--line); background: #0c0e13;
+    font-size: 11px;
+  }
+  .stat { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .stat label { margin: 0; opacity: 0.5; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; width: 34px; }
+  .bar { width: 76px; height: 5px; background: rgba(255,255,255,0.07); border-radius: 99px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: #3b82f6; }
+  body.os-resizing canvas { visibility: hidden; }
+  .bar i.ram { background: linear-gradient(90deg, #8b5cf6, #c084fc); }
+  .bar i.gpu { background: linear-gradient(90deg, #22d3ee, #67e8f9); }
+  .bar i.vram { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+  .bar i.hot { background: #ef4444; }
+  .stat b { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 2.8rem; font-size: 11px; }
+  .bot .meta {
+    margin-left: auto; opacity: 0.48; font-size: 10px;
+    text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 22%;
+  }
+  .bot .spd, .bot .spl { font-variant-numeric: tabular-nums; opacity: 0.85; white-space: nowrap; }
+  .stats {
+    flex-shrink: 0; border-top: 1px solid var(--line); background: #101010;
+    padding: 6px 10px 7px; font-size: 11px; display: none;
+    grid-template-columns: 1.4fr 1.2fr 1fr auto; gap: 6px 14px;
+  }
+  .stats.open { display: grid; }
+  .stats .k { opacity: 0.45; font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 2px; }
+  .stats .v { font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stats .warn { color: #fbbf24; grid-column: 1 / -1; font-size: 10px; min-height: 1em; }
+  .spark { display: block; width: 72px; height: 18px; }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); align-items: center; justify-content: center; z-index: 20; }
+  .modal.open { display: flex; }
+  .modal .box { background: #1e1e1e; border: 1px solid #444; border-radius: 6px; padding: 16px; width: min(420px, 92vw); }
+  .modal .box h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+  .modal .box p { margin: 0 0 12px; font-size: 12px; opacity: 0.8; }
+  .chk { display: flex; align-items: center; gap: 6px; font-size: 11px; margin: 6px 0; }
+  .chk input { width: auto; }
+  .modes { display: flex; gap: 4px; flex-shrink: 0; }
+  .modes button.active { background: #2b4a78; border-color: #4a7ad4; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #666; }
+  .dot.up { background: var(--ok); } .dot.down { background: #f85149; }
+  .layout { flex: 1; display: flex; min-height: 0; overflow: hidden; }
+  .files { width: 200px; flex-shrink: 0; display: flex; flex-direction: column; background: var(--panel); overflow: hidden; }
+  .vsplit, .hsplit {
+    flex-shrink: 0; background: var(--line); z-index: 4;
+  }
+  .vsplit { width: 5px; cursor: col-resize; }
+  .hsplit { height: 5px; cursor: row-resize; width: 100%; }
+  .vsplit:hover, .hsplit:hover, .vsplit.drag, .hsplit.drag { background: #3b82f6; }
+  body.resizing { user-select: none; cursor: col-resize; }
+  body.resizing-row { user-select: none; cursor: row-resize; }
+  body.resizing iframe { pointer-events: none; }
+  .pane-title { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.55; padding: 8px 10px 6px; }
+  #fileList { flex: 1; overflow: auto; font-size: 12px; }
+  #fileList button {
+    display: block; width: 100%; text-align: left; background: none; border: 0;
+    color: #ccc; padding: 5px 10px; cursor: pointer;
+  }
+  #fileList button:hover { background: #242a36; }
+  #fileList button.active { background: #2f3b4a; color: #fff; }
+  #todos { height: 120px; flex-shrink: 0; overflow: auto; padding: 6px 10px 10px; font-size: 12px; }
+  #todos li { margin: 4px 0; }
+  #todos .done { opacity: 0.45; text-decoration: line-through; }
+  .editor { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: #1a1f28; }
+  .tabs { min-height: 32px; display: flex; align-items: center; flex-wrap: nowrap; padding: 4px 8px; border-bottom: 1px solid var(--line); font-size: 12px; gap: 6px; overflow-x: auto; }
+  .tabs button { flex-shrink: 0; }
+  .tabs button.active { background: #2b4a78; }
+  #openName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #editor, #planView {
+    flex: 1; width: 100%; border: 0; resize: none; background: #1a1f28; color: #d4d4d4;
+    font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px; line-height: 1.45; padding: 12px; outline: none;
+    white-space: pre; overflow: auto;
+  }
+  #planView { overflow: auto; white-space: pre-wrap; display: none; }
+  #previewView { flex: 1; width: 100%; border: 0; display: none; background: #fff; }
+  .agent { width: 300px; flex-shrink: 0; display: flex; flex-direction: column; background: var(--panel); overflow: hidden; }
+  #thread { flex: 1; overflow: auto; padding: 8px 10px; font-size: 13px; line-height: 1.5; }
+  #thread pre { white-space: pre-wrap; word-break: break-word; max-height: 280px; overflow: auto; background: #111; padding: 8px; border-radius: 4px; }
+  .msg { margin-bottom: 12px; }
+  .msg.user .bubble { background: #243044; }
+  .msg.bot .bubble { background: #1d222c; }
+  .bubble { padding: 8px 10px; border-radius: 8px; color: #ddd; }
+  .bubble p { margin: 0 0 8px; }
+  .bubble p:last-child { margin: 0; }
+  .who { font-size: 10px; opacity: 0.55; margin-bottom: 4px; text-transform: uppercase; }
+  .tool { font-size: 11px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin: 6px 0; background: #12161e; }
+  .tool .n { color: #93c5fd; font-family: Consolas, monospace; }
+  #termView { display: none; flex: 1; flex-direction: column; min-height: 0; background: #0c0c0c; }
+  .term-bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  #termOut { flex: 1; margin: 0; padding: 8px 10px; overflow: auto; color: #d4d4d4; font-family: Consolas, monospace; font-size: 12px; white-space: pre-wrap; }
+  #termIn { flex: 1; font-family: Consolas, monospace; }
+  .card { border: 1px solid #333; border-radius: 4px; padding: 8px; background: #222; cursor: pointer; }
+  .diff { margin-top: 6px; border: 1px solid #333; border-radius: 4px; overflow: hidden; }
+  .diff h4 { margin: 0; padding: 4px 8px; font-size: 11px; background: #252525; }
+  .diff pre { margin: 0; padding: 6px; font-size: 11px; white-space: pre-wrap; max-height: 160px; overflow: auto; }
+  .add { color: #3fb950; } .del { color: #f85149; } .err { color: #f85149; } .muted { opacity: 0.65; }
+  .agent-foot { padding: 8px; flex-shrink: 0; min-height: 120px; }
+  label { display: block; font-size: 10px; opacity: 0.6; margin: 4px 0 3px; }
+  input, textarea {
+    width: 100%; background: #11151c; color: #eee; border: 1px solid var(--line); padding: 5px 7px; border-radius: 3px; font: inherit;
+  }
+  #goal { min-height: 64px; resize: vertical; }
+  .row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  button {
+    cursor: pointer; background: #2a3140; color: #eee; border: 1px solid #3d4658;
+    padding: 4px 8px; border-radius: 4px; font-size: 12px;
+  }
+  button:hover { background: #354056; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  #send { background: #2563eb; border-color: #3b82f6; }
+  .model-ops { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  #btnLoad {
+    background: #15803d; border-color: #22c55e; color: #fff; font-weight: 600;
+    padding: 5px 12px;
+  }
+  #btnLoad:hover { background: #16a34a; }
+  #btnFlushMem {
+    background: #b91c1c; border-color: #ef4444; color: #fff; font-weight: 600;
+    padding: 5px 12px;
+  }
+  #btnFlushMem:hover { background: #dc2626; }
+  .settings { display: none; padding: 8px 12px 10px; border-bottom: 1px solid var(--line); background: #12161e; }
+  .settings.open { display: flex; flex-direction: column; gap: 4px; }
+  a.link { color: #89b4fa; cursor: pointer; font-size: 12px; }
+  .sheet {
+    display: none; position: fixed; inset: 0; z-index: 30;
+    background: rgba(0,0,0,0.62); padding: 24px; align-items: stretch; justify-content: center;
+  }
+  .sheet.open { display: flex; }
+  .sheet-box {
+    width: min(1080px, 96vw); max-height: 90vh; overflow: auto;
+    background: #161a22; border: 1px solid var(--line); border-radius: 10px;
+    display: flex; flex-direction: column;
+  }
+  .sheet-head {
+    display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+    border-bottom: 1px solid var(--line); flex-shrink: 0;
+  }
+  .sheet-head h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .sheet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; min-height: 0; flex: 1; }
+  .acct { padding: 12px 16px 16px; border-right: 1px solid var(--line); min-width: 0; }
+  .acct:last-child { border-right: 0; }
+  .acct h3 { margin: 0 0 4px; font-size: 13px; }
+  .acct .hint { font-size: 11px; opacity: 0.6; margin-bottom: 8px; }
+  .acct table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+  .acct td, .acct th { text-align: left; padding: 5px 4px; border-bottom: 1px solid #2a3140; vertical-align: top; }
+  .acct th { opacity: 0.5; font-weight: 500; }
+  .pill { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 99px; border: 1px solid var(--line); opacity: 0.8; }
+  .pill.priv { color: #fbbf24; }
+  #accChip { font-size: 11px; opacity: 0.75; white-space: nowrap; cursor: pointer; }
+  .acct a { color: #89b4fa; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <span class="dot down" id="dot"></span>
+    <span id="chip">Starting…</span>
+    <select id="modelPick" title="Ollama model"></select>
+    <div class="model-ops">
+      <button type="button" id="btnLoad" title="Load the selected model into VRAM">Load</button>
+      <button type="button" id="btnFlushMem" title="Unload models and free VRAM">Flush</button>
+    </div>
+    <span class="muted" id="wsLabel"></span>
+    <a class="link" href="#" id="accChip" title="Accounts">GH · HF</a>
+    <a class="link" href="#" id="toggleAccounts">accounts</a>
+    <a class="link" href="#" id="toggleSettings">settings</a>
+    <a class="link" href="#" id="toggleStats">stats</a>
+    <div class="modes" id="modeBar"></div>
+  </div>
+  <div class="settings" id="settings">
+    <label>Workspace</label>
+    <input id="workspace" />
+    <label>Commit message</label>
+    <input id="commitMsg" placeholder="Short message (no Cursor credit)" />
+    <div class="row">
+      <button type="button" id="reloadFiles">Reload files</button>
+      <button type="button" id="importIde">Re-import rules</button>
+      <button type="button" id="listSessions">Sessions</button>
+      <button type="button" id="rebuildIndex">Rebuild index</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="prefAutosave" /> Autosave chat checkpoints (default off)</label>
+    <label class="chk"><input type="checkbox" id="prefRemember" /> Remember close/end-chat choice (default off)</label>
+    <label class="chk"><input type="checkbox" id="prefFlushExit" checked /> Flush models on exit (default on)</label>
+    <label class="chk"><input type="checkbox" id="prefStats" /> Show extra stats panel</label>
+    <label class="chk"><input type="checkbox" id="prefTrusted" /> Trusted write (agent writes files without Apply)</label>
+  </div>
+  <div class="layout">
+    <aside class="files" id="filesPane">
+      <div class="pane-title">Files</div>
+      <div id="fileList"></div>
+      <div class="hsplit" id="splitTodos" title="Drag to resize todos"></div>
+      <div id="todos"><div class="pane-title" style="padding:0 0 6px">Todos</div><div class="muted" id="todoList">None yet</div></div>
+    </aside>
+    <div class="vsplit" id="splitFiles" title="Drag to resize files"></div>
+    <section class="editor">
+      <div class="tabs">
+        <button type="button" id="tabFile" class="active">File</button>
+        <button type="button" id="tabPlan">Plan</button>
+        <button type="button" id="tabPreview">Preview</button>
+        <button type="button" id="tabTerm">Terminal</button>
+        <button type="button" id="saveFile">Save</button>
+        <span id="openName" class="muted">No file open</span>
+      </div>
+      <textarea id="editor" spellcheck="false" wrap="off" placeholder="Open a file on the left."></textarea>
+      <div id="planView"></div>
+      <iframe id="previewView" title="Preview" sandbox="allow-scripts"></iframe>
+      <div id="termView">
+        <div class="term-bar">
+          <button type="button" id="termCmd" class="active">CMD</button>
+          <button type="button" id="termPs">PowerShell</button>
+          <span class="muted" id="termCwd"></span>
+        </div>
+        <pre id="termOut"></pre>
+        <div class="row" style="padding:6px 8px;margin:0">
+          <input id="termIn" placeholder="command in workspace…" autocomplete="off" />
+          <button type="button" id="termRun">Run</button>
+        </div>
+      </div>
+    </section>
+    <div class="vsplit" id="splitAgent" title="Drag to resize agent"></div>
+    <aside class="agent" id="agentPane">
+      <div class="pane-title">Agent</div>
+      <div id="thread">
+        <div class="msg muted">Local OpenCode-style loop: pick a model, use Code mode to write files and run npm/python. Tokens stream live. Apply still required unless trusted write is on.</div>
+      </div>
+      <div class="hsplit" id="splitComposer" title="Drag to resize composer"></div>
+      <div class="agent-foot" id="agentFoot">
+        <textarea id="goal" placeholder="Describe the change… Ctrl+Enter to send"></textarea>
+        <div class="row">
+          <button type="button" id="send">Send</button>
+          <button type="button" id="apply" disabled>Apply</button>
+          <button type="button" id="cancelGen">Stop</button>
+        </div>
+        <div class="row">
+          <button type="button" id="gitStatus">Git status</button>
+          <button type="button" id="gitCommit">Commit</button>
+          <button type="button" id="gitPush">Push</button>
+          <button type="button" id="pwSnap">Local snapshot</button>
+        </div>
+        <div class="row">
+          <button type="button" id="endChat">End chat</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <div class="bot" id="hud" aria-label="Resources">
+    <div class="stat"><label>CPU</label><div class="bar"><i id="barCpu"></i></div><b id="valCpu">—</b></div>
+    <div class="stat"><label>RAM</label><div class="bar"><i id="barRam" class="ram"></i></div><b id="valRam">—</b></div>
+    <div class="stat"><label>GPU</label><div class="bar"><i id="barGpu" class="gpu"></i></div><b id="valGpu">—</b></div>
+    <div class="stat"><label>VRAM</label><div class="bar"><i id="barVram" class="vram"></i></div><b id="valVram">—</b></div>
+    <span class="spd" id="hudSpeed" title="Generation speed">— t/s</span>
+    <span class="spl" id="hudSplit" title="GPU / CPU split">split —</span>
+    <span class="meta" id="hudMeta"></span>
+  </div>
+  <div class="stats" id="statsPanel" aria-label="Live stats">
+    <div class="blk"><div class="k">Model</div><div class="v" id="stModel">—</div></div>
+    <div class="blk"><div class="k">Memory</div><div class="v" id="stMem">—</div></div>
+    <div class="blk"><div class="k">Speed</div><div class="v" id="stSpeed">—</div></div>
+    <div class="blk"><canvas class="spark" id="sparkGpu" width="72" height="18" title="GPU util"></canvas></div>
+    <div class="blk"><div class="k">Hardware</div><div class="v" id="stHw">—</div></div>
+    <div class="blk"><div class="k">Session</div><div class="v" id="stSess">—</div></div>
+    <div class="blk"><div class="k">Split</div><div class="v" id="stSplit">—</div></div>
+    <div class="blk"><canvas class="spark" id="sparkVram" width="72" height="18" title="VRAM"></canvas></div>
+    <div class="warn" id="stWarn"></div>
+  </div>
+  <div class="sheet" id="accounts" role="dialog" aria-label="Accounts">
+    <div class="sheet-box">
+      <div class="sheet-head">
+        <h2>Accounts</h2>
+        <span class="muted">Sign in on this PC. Tokens stay in GitHub CLI / Hugging Face cache — never in the workspace.</span>
+        <button type="button" id="refreshAccounts" style="margin-left:auto">Refresh</button>
+        <button type="button" id="closeAccounts">Close</button>
+      </div>
+      <div class="sheet-grid">
+        <section class="acct">
+          <h3>GitHub</h3>
+          <div class="hint">Profile <a href="https://github.com/Thunderr007" target="_blank" rel="noreferrer">Thunderr007</a> · private repos by default · code only (no GGUF)</div>
+          <div id="ghState" class="muted">Checking…</div>
+          <label>Personal access token</label>
+          <input id="ghToken" type="password" autocomplete="off" placeholder="ghp_… or github_pat_…" />
+          <div class="row">
+            <button type="button" id="ghLoginToken">Sign in with token</button>
+            <button type="button" id="ghLoginWeb">Sign in in browser</button>
+            <button type="button" id="ghLogout">Sign out</button>
+          </div>
+          <label>Create private repo from this workspace</label>
+          <div class="row">
+            <input id="ghNewName" placeholder="repo-name" style="flex:1;min-width:8rem" />
+            <button type="button" id="ghCreate">Create + push</button>
+          </div>
+          <label>Clone into Personal Projects</label>
+          <div class="row">
+            <input id="ghCloneName" placeholder="owner/name" style="flex:1;min-width:8rem" />
+            <button type="button" id="ghClone">Clone</button>
+          </div>
+          <div id="ghRepos"></div>
+        </section>
+        <section class="acct">
+          <h3>Hugging Face</h3>
+          <div class="hint">Profile <a href="https://huggingface.co/ThunderrXD" target="_blank" rel="noreferrer">ThunderrXD</a> · private model repos · GGUF / adapters here, not GitHub</div>
+          <div id="hfState" class="muted">Checking…</div>
+          <label>Access token</label>
+          <input id="hfToken" type="password" autocomplete="off" placeholder="hf_…" />
+          <div class="row">
+            <button type="button" id="hfLoginToken">Sign in with token</button>
+            <button type="button" id="hfLogout">Sign out</button>
+          </div>
+          <label>New private model repo</label>
+          <div class="row">
+            <input id="hfNewName" placeholder="ThunderrXD/my-model" style="flex:1;min-width:8rem" />
+            <button type="button" id="hfCreate">Create</button>
+          </div>
+          <label>Upload .gguf / .safetensors (path under Personal Projects)</label>
+          <input id="hfFile" placeholder="C:\Kal new\Personal Projects\…\model.gguf" />
+          <div class="row">
+            <input id="hfRepoId" placeholder="ThunderrXD/repo" style="flex:1;min-width:8rem" />
+            <button type="button" id="hfUpload">Upload</button>
+          </div>
+          <div id="hfRepos"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="closeModal" role="dialog">
+    <div class="box">
+      <h3 id="closeTitle">End chat</h3>
+      <p>Save writes a compressed session (no KV cache). Don’t save discards this chat and does not write history.</p>
+      <label class="chk"><input type="checkbox" id="closeRemember" /> Remember my choice</label>
+      <div class="row">
+        <button type="button" id="closeSave">Close &amp; save chat</button>
+        <button type="button" id="closeDiscard">Close &amp; don’t save</button>
+        <button type="button" id="closeCancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+<script>
+  const DEFAULT_WS = "C:\\Kal new\\Personal Projects\\Coding Agent\\Workspacedemo";
+  const MODES = ["ask","code","edit","plan","quick"];
+  const $ = (id) => document.getElementById(id);
+  const thread = $("thread");
+  let lastPatches = [];
+  let openPath = "";
+  let mode = "code";
+  let lastPlan = "";
+  let sessionId = "";
+  let generating = false;
+  let pollTimer = 0;
+  let closeKind = "chat";
+  const histGpu = [];
+  const histVram = [];
+  const HIST = 30;
+
+  $("toggleSettings").onclick = (ev) => { if (ev) ev.preventDefault(); $("settings").classList.toggle("open"); };
+  function openAccounts(ev) {
+    if (ev) ev.preventDefault();
+    $("accounts").classList.add("open");
+    refreshAccounts();
+  }
+  $("toggleAccounts").onclick = openAccounts;
+  $("accChip").onclick = openAccounts;
+  $("closeAccounts").onclick = () => $("accounts").classList.remove("open");
+  $("refreshAccounts").onclick = () => refreshAccounts();
+  $("toggleStats").onclick = (ev) => {
+    if (ev) ev.preventDefault();
+    $("prefStats").checked = !$("prefStats").checked;
+    savePrefs();
+  };
+  const PANE_KEY = "pca-panes";
+  function loadPanes() {
+    try { return JSON.parse(localStorage.getItem(PANE_KEY) || "{}"); } catch (e) { return {}; }
+  }
+  function savePanes(p) {
+    localStorage.setItem(PANE_KEY, JSON.stringify(p));
+  }
+  function applyPanes() {
+    const p = loadPanes();
+    if (p.files) $("filesPane").style.width = p.files + "px";
+    if (p.agent) $("agentPane").style.width = p.agent + "px";
+    if (p.todos) $("todos").style.height = p.todos + "px";
+    if (p.foot) $("agentFoot").style.height = p.foot + "px";
+  }
+  function bindVSplit(handle, pane, key, growRight) {
+    handle.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      handle.classList.add("drag");
+      document.body.classList.add("resizing");
+      const startX = e.clientX;
+      const startW = pane.getBoundingClientRect().width;
+      const layout = document.querySelector(".layout").getBoundingClientRect();
+      function move(ev) {
+        const dx = ev.clientX - startX;
+        let w = growRight ? startW + dx : startW - dx;
+        const max = layout.width - 280;
+        w = Math.max(120, Math.min(max, w));
+        pane.style.width = w + "px";
+      }
+      function up() {
+        handle.classList.remove("drag");
+        document.body.classList.remove("resizing");
+        document.removeEventListener("mousemove", move);
+        document.removeEventListener("mouseup", up);
+        const p = loadPanes();
+        p[key] = Math.round(pane.getBoundingClientRect().width);
+        savePanes(p);
+      }
+      document.addEventListener("mousemove", move);
+      document.addEventListener("mouseup", up);
+    });
+    handle.addEventListener("dblclick", () => {
+      pane.style.width = "";
+      const p = loadPanes();
+      delete p[key];
+      savePanes(p);
+    });
+  }
+  function bindHSplit(handle, pane, key, minH, maxFrac) {
+    handle.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      handle.classList.add("drag");
+      document.body.classList.add("resizing-row");
+      const startY = e.clientY;
+      const startH = pane.getBoundingClientRect().height;
+      const parentH = pane.parentElement.getBoundingClientRect().height;
+      function move(ev) {
+        const h = startH - (ev.clientY - startY);
+        const max = parentH * maxFrac;
+        pane.style.height = Math.max(minH, Math.min(max, h)) + "px";
+      }
+      function up() {
+        handle.classList.remove("drag");
+        document.body.classList.remove("resizing-row");
+        document.removeEventListener("mousemove", move);
+        document.removeEventListener("mouseup", up);
+        const p = loadPanes();
+        p[key] = Math.round(pane.getBoundingClientRect().height);
+        savePanes(p);
+      }
+      document.addEventListener("mousemove", move);
+      document.addEventListener("mouseup", up);
+    });
+    handle.addEventListener("dblclick", () => {
+      pane.style.height = "";
+      const p = loadPanes();
+      delete p[key];
+      savePanes(p);
+    });
+  }
+  bindVSplit($("splitFiles"), $("filesPane"), "files", true);
+  bindVSplit($("splitAgent"), $("agentPane"), "agent", false);
+  bindHSplit($("splitTodos"), $("todos"), "todos", 48, 0.7);
+  bindHSplit($("splitComposer"), $("agentFoot"), "foot", 100, 0.75);
+  applyPanes();
+  $("workspace").value = DEFAULT_WS;
+  MODES.forEach((m) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = m; b.dataset.mode = m;
+    if (m === mode) b.classList.add("active");
+    b.onclick = () => setMode(m);
+    $("modeBar").appendChild(b);
+  });
+
+  function workspace() { return $("workspace").value.trim() || DEFAULT_WS; }
+  function shortModel(name) {
+    if (!name) return "";
+    const s = String(name).split(/[/\\]/).pop();
+    return s.length > 40 ? s.slice(0, 38) + "…" : s;
+  }
+  function clipText(s, n) {
+    s = String(s || "");
+    return s.length > n ? s.slice(0, n) + "\n… truncated" : s;
+  }
+  function mibLabel(used, total) {
+    if (!total) return "";
+    const u = (Number(used) || 0) / 1024;
+    const t = Number(total) / 1024;
+    return u.toFixed(1) + " / " + t.toFixed(1) + " GiB";
+  }
+  function append(html, cls) {
+    const wrap = document.createElement("div");
+    wrap.className = "msg" + (cls ? " " + cls : "");
+    wrap.innerHTML = html;
+    thread.appendChild(wrap);
+    thread.scrollTop = thread.scrollHeight;
+    return wrap;
+  }
+  async function api(method, path, body) {
+    const opts = { method, headers: {}, signal: AbortSignal.timeout(20000) };
+    if (body) { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+    const res = await fetch(path, opts);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const detail = data.detail;
+      throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail || data));
+    }
+    return data;
+  }
+
+  function showPlan(text) {
+    lastPlan = text || lastPlan;
+    $("planView").textContent = lastPlan || "(no plan yet)";
+  }
+  function renderTodos(items) {
+    const el = $("todoList");
+    if (!items || !items.length) { el.innerHTML = "<span class='muted'>None yet</span>"; return; }
+    el.innerHTML = "<ol>" + items.map((t) => {
+      const text = typeof t === "string" ? t : (t.text || "");
+      const done = typeof t === "object" && t.done;
+      return "<li class='" + (done ? "done" : "") + "'>" + escape(text) + "</li>";
+    }).join("") + "</ol>";
+  }
+  function tab(which) {
+    $("tabFile").classList.toggle("active", which === "file");
+    $("tabPlan").classList.toggle("active", which === "plan");
+    $("tabPreview").classList.toggle("active", which === "preview");
+    $("tabTerm").classList.toggle("active", which === "term");
+    $("editor").style.display = which === "file" ? "block" : "none";
+    $("planView").style.display = which === "plan" ? "block" : "none";
+    $("previewView").style.display = which === "preview" ? "block" : "none";
+    $("termView").style.display = which === "term" ? "flex" : "none";
+    if (which === "term") $("termCwd").textContent = workspace();
+  }
+  $("tabFile").onclick = () => tab("file");
+  $("tabPlan").onclick = () => { showPlan(); tab("plan"); };
+  $("tabPreview").onclick = () => {
+    if (openPath) {
+      $("previewView").src = "/api/preview?workspace=" + encodeURIComponent(workspace()) + "&path=" + encodeURIComponent(openPath);
+    }
+    tab("preview");
+  };
+  $("tabTerm").onclick = () => tab("term");
+  let termShell = "cmd";
+  $("termCmd").onclick = () => {
+    termShell = "cmd";
+    $("termCmd").classList.add("active");
+    $("termPs").classList.remove("active");
+  };
+  $("termPs").onclick = () => {
+    termShell = "powershell";
+    $("termPs").classList.add("active");
+    $("termCmd").classList.remove("active");
+  };
+  async function runTerm() {
+    const cmd = $("termIn").value.trim();
+    if (!cmd) return;
+    $("termOut").textContent += "\n" + (termShell === "powershell" ? "PS>" : ">") + " " + cmd + "\n";
+    $("termIn").value = "";
+    try {
+      const d = await api("POST", "/api/term", { workspace: workspace(), shell: termShell, command: cmd });
+      $("termOut").textContent += (d.output || "") + (d.output && !String(d.output).endsWith("\n") ? "\n" : "");
+    } catch (e) {
+      $("termOut").textContent += String(e.message || e) + "\n";
+    }
+    $("termOut").scrollTop = $("termOut").scrollHeight;
+  }
+  $("termRun").onclick = runTerm;
+  $("termIn").addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); runTerm(); } });
+
+  async function doFlush() {
+    if (generating) {
+      try { await api("POST", "/api/cancel", {}); } catch (e) {}
+      generating = false;
+      $("send").disabled = false;
+    }
+    $("btnFlushMem").disabled = true;
+    try {
+      const d = await api("POST", "/api/flush", { save: false, force: true });
+      append("<p class='muted'>" + escape(d.message || "Flushed") + "</p>");
+      await pollStats();
+    } catch (e) {
+      append("<p class='err'>" + escape(e.message) + "</p>");
+    }
+    $("btnFlushMem").disabled = false;
+  }
+  $("btnFlushMem").onclick = doFlush;
+  $("btnLoad").onclick = async () => {
+    const model = chosenModel();
+    $("btnLoad").disabled = true;
+    append("<p class='muted'>Loading " + escape(model || "mode default") + "…</p>");
+    try {
+      const d = await api("POST", "/api/load", { model: model || null });
+      append("<p class='muted'>Loaded " + escape(shortModel(d.model || "")) + (d.load_ms ? " in " + d.load_ms + " ms" : "") + "</p>");
+      if (d.notes && d.notes.length) append("<p class='muted'>" + escape(d.notes.join(" | ")) + "</p>");
+      if (d.model) selectModel(d.model);
+      await pollStats();
+    } catch (e) {
+      append("<p class='err'>" + escape(e.message) + "</p>");
+    }
+    $("btnLoad").disabled = false;
+  };
+  async function setMode(m) {
+    mode = m;
+    [...$("modeBar").querySelectorAll("button")].forEach((b) => b.classList.toggle("active", b.dataset.mode === m));
+    try {
+      const d = await api("POST", "/api/mode", { mode: m, save: false });
+      $("chip").textContent = m + " · " + shortModel(d.model || "");
+      $("chip").title = d.model || "";
+      if (d.model) selectModel(d.model);
+      if (d.notes && d.notes.length) append("<p class='muted'>" + escape(d.notes.join(" | ")) + "</p>");
+    } catch (e) { append("<p class='err'>" + escape(e.message) + "</p>"); }
+  }
+
+  function setBar(id, pct) {
+    const el = $(id);
+    if (!el) return;
+    const n = Math.max(0, Math.min(100, Number(pct) || 0));
+    el.style.width = n + "%";
+    el.classList.toggle("hot", n >= 90);
+  }
+  function pushHist(arr, n) {
+    arr.push(Math.max(0, Math.min(100, Number(n) || 0)));
+    if (arr.length > HIST) arr.shift();
+  }
+  function drawSpark(id, arr, color) {
+    const c = $(id);
+    if (!c || !c.getContext) return;
+    const ctx = c.getContext("2d");
+    const w = c.width, h = c.height;
+    ctx.clearRect(0, 0, w, h);
+    if (arr.length < 2) return;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    arr.forEach((v, i) => {
+      const x = (i / (HIST - 1)) * (w - 1);
+      const y = h - 1 - (v / 100) * (h - 2);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  }
+  let winResizeTimer = 0;
+  function schedulePoll() {
+    clearTimeout(pollTimer);
+    if (document.hidden || document.body.classList.contains("os-resizing")) return;
+    const ms = generating ? 1000 : 4000;
+    pollTimer = setTimeout(async () => { await pollStats(); schedulePoll(); }, ms);
+  }
+  async function pollStats() {
+    if (document.body.classList.contains("os-resizing")) return;
+    try {
+      const d = await api("GET", "/api/stats?generating=" + (generating ? "true" : "false"));
+      const h = d.hw || {};
+      const mem = d.memory || {};
+      const spd = d.speed || {};
+      const tot = d.session_totals || {};
+      $("dot").className = "dot " + (h.assumed ? "down" : "up");
+      $("chip").textContent = (d.mode || mode) + " · " + (shortModel(d.model) || "Ollama") + " · " + (d.state || "");
+      $("chip").title = d.model || "";
+      $("wsLabel").textContent = workspace().split("\\").pop();
+      const ramPct = mem.ram_total_mib ? Math.round(100 * (mem.ram_used_mib || 0) / mem.ram_total_mib) : 0;
+      const vramPct = mem.vram_total_mib ? Math.round(100 * (mem.vram_used_mib || 0) / mem.vram_total_mib) : 0;
+      setBar("barCpu", h.cpu_pct);
+      setBar("barRam", ramPct);
+      setBar("barGpu", h.gpu_util_pct);
+      setBar("barVram", vramPct);
+      $("valCpu").textContent = (h.cpu_pct != null ? Math.round(Number(h.cpu_pct)) : "—") + "%";
+      $("valRam").textContent = ramPct + "%";
+      $("valGpu").textContent = (h.gpu_util_pct != null ? Math.round(Number(h.gpu_util_pct)) : "—") + "%";
+      $("valVram").textContent = vramPct + "%";
+      $("hudSpeed").textContent = (spd.gen_tps != null ? spd.gen_tps : "—") + " t/s";
+      $("hudSplit").textContent = (mem.gpu_split_pct != null)
+        ? ("GPU " + mem.gpu_split_pct + "% / CPU " + mem.cpu_split_pct + "%")
+        : "split —";
+      const load = d.load_ms != null ? Math.round(d.load_ms) + "ms load" : "";
+      $("stModel").textContent = [shortModel(d.model) || "—", d.mode, d.state, load].filter(Boolean).join(" · ");
+      $("stMem").textContent = "VRAM " + mibLabel(mem.vram_used_mib, mem.vram_total_mib)
+        + "  RAM " + mibLabel(mem.ram_used_mib, mem.ram_total_mib)
+        + (mem.model_size_mib ? "  model " + (mem.model_size_mib / 1024).toFixed(1) + "G" : "");
+      $("stSplit").textContent = (mem.gpu_split_pct != null)
+        ? ("GPU " + mem.gpu_split_pct + "% / CPU " + mem.cpu_split_pct + "%")
+        : "—";
+      $("stSpeed").textContent = "gen " + (spd.gen_tps != null ? spd.gen_tps : "—") + " t/s"
+        + "  prompt " + (spd.prompt_tps != null ? spd.prompt_tps : "—") + " t/s"
+        + "  TTFT " + (spd.ttft_ms != null ? Math.round(spd.ttft_ms) + "ms" : "—");
+      $("stHw").textContent = "GPU " + (h.gpu_util_pct != null ? h.gpu_util_pct + "%" : "—")
+        + "  " + (h.gpu_temp_c != null ? Math.round(h.gpu_temp_c) + "°C" : "")
+        + (h.gpu_power_w != null ? "  " + h.gpu_power_w + "W" : "")
+        + "  CPU " + (h.cpu_pct != null ? Math.round(h.cpu_pct) + "%" : "—")
+        + (h.swap_active ? "  pagefile↑" : "");
+      $("stSess").textContent = "in " + (tot.tokens_in || 0) + "  out " + (tot.tokens_out || 0)
+        + "  cloud $" + Number(tot.spent_usd || 0).toFixed(4) + " / $" + Number(tot.cap_usd || 0).toFixed(2);
+      $("stWarn").textContent = (d.warnings || []).join(" · ");
+      const gpuShort = (h.gpu_name || "").replace("NVIDIA GeForce ", "");
+      $("hudMeta").textContent = [gpuShort, d.state].filter(Boolean).join("  ·  ");
+      pushHist(histGpu, h.gpu_util_pct);
+      pushHist(histVram, vramPct);
+      drawSpark("sparkGpu", histGpu, "#22d3ee");
+      drawSpark("sparkVram", histVram, "#f59e0b");
+    } catch (e) {
+      $("dot").className = "dot down";
+      $("chip").textContent = "Engine down — use start.bat (not a leftover port)";
+    }
+  }
+
+  async function loadModels() {
+    try {
+      const d = await api("GET", "/api/models");
+      const sel = $("modelPick");
+      const cur = sel.value;
+      sel.innerHTML = "<option value=''>mode default</option>";
+      (d.models || []).forEach((n) => {
+        const o = document.createElement("option");
+        o.value = n; o.textContent = shortModel(n); o.title = n;
+        sel.appendChild(o);
+      });
+      if (cur) sel.value = cur;
+    } catch (e) {}
+  }
+  function selectModel(name) {
+    const sel = $("modelPick");
+    const opts = [...sel.options].map((o) => o.value);
+    if (opts.includes(name)) sel.value = name;
+  }
+  function chosenModel() { return $("modelPick").value || null; }
+
+  async function loadFiles() {
+    const list = $("fileList");
+    list.innerHTML = "";
+    try {
+      const d = await api("GET", "/api/files?workspace=" + encodeURIComponent(workspace()));
+      (d.files || []).forEach((rel) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = rel;
+        if (rel === openPath) b.classList.add("active");
+        b.onclick = () => openFile(rel);
+        list.appendChild(b);
+      });
+      if (!(d.files || []).length) list.innerHTML = "<div class='muted' style='padding:8px'>Empty folder</div>";
+    } catch (e) {
+      list.innerHTML = "<div class='err' style='padding:8px'>" + escape(e.message) + "</div>";
+    }
+  }
+
+  async function openFile(rel, quiet) {
+    try {
+      const d = await api("GET", "/api/file?workspace=" + encodeURIComponent(workspace()) + "&path=" + encodeURIComponent(rel));
+      openPath = d.path;
+      $("openName").textContent = d.path;
+      $("editor").value = d.content;
+      if (/\.(html?|svg)$/i.test(d.path || "")) {
+        $("previewView").src = "/api/preview?workspace=" + encodeURIComponent(workspace()) + "&path=" + encodeURIComponent(d.path);
+      }
+      tab("file");
+      [...$("fileList").querySelectorAll("button")].forEach((b) => b.classList.toggle("active", b.textContent === rel));
+    } catch (e) {
+      if (!quiet) append("<p class='err'>" + escape(e.message) + "</p>");
+    }
+  }
+
+  $("saveFile").onclick = async () => {
+    if (!openPath) { append("<p class='err'>Open a file first.</p>"); return; }
+    try {
+      await api("POST", "/api/file", { workspace: workspace(), path: openPath, content: $("editor").value });
+      append("<p class='muted'>Saved " + escape(openPath) + "</p>");
+    } catch (e) { append("<p class='err'>" + escape(e.message) + "</p>"); }
+  };
+  $("reloadFiles").onclick = () => loadFiles();
+  $("workspace").oninput = () => { $("workspace").dataset.touched = "1"; };
+
+  async function readSse(res, onEvent) {
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const parts = buf.split("\n\n");
+      buf = parts.pop();
+      for (const chunk of parts) {
+        const line = chunk.split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trimStart()).join("");
+        if (!line) continue;
+        onEvent(JSON.parse(line));
+      }
+    }
+  }
+
+  $("send").onclick = sendTurn;
+  $("goal").addEventListener("keydown", (ev) => {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") { ev.preventDefault(); sendTurn(); }
+  });
+
+  async function sendTurn() {
+    const goal = $("goal").value.trim();
+    if (!goal) { append("<p class='err'>Enter a message.</p>"); return; }
+    $("send").disabled = true;
+    generating = true;
+    schedulePoll();
+    $("goal").value = "";
+    append("<div class='who'>You</div><div class='bubble'>" + escape(goal) + "</div>", "user");
+    const live = append("<div class='who'>" + escape(mode) + "</div><div class='bubble' id='liveBubble'><p class='muted'>Working…</p></div>", "bot");
+    const bubble = live.querySelector(".bubble");
+    let acc = "";
+    lastPatches = [];
+    try {
+      const res = await fetch("/api/turn/stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          workspace: workspace(), goal, mode,
+          model: chosenModel(),
+          session_id: sessionId || null,
+          open_files: openPath ? [openPath] : [],
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.detail || res.statusText);
+      }
+      await readSse(res, (ev) => {
+        if (ev.type === "start") {
+          if (ev.session) sessionId = ev.session;
+          live.querySelector(".who").textContent = (ev.mode || mode) + " · " + shortModel(ev.model || "");
+          if (ev.notes && ev.notes.length) append("<p class='muted'>" + escape(ev.notes.join(" | ")) + "</p>");
+        } else if (ev.type === "token") {
+          acc += ev.text || "";
+          bubble.innerHTML = formatReply(acc) || "<p></p>";
+          thread.scrollTop = thread.scrollHeight;
+        } else if (ev.type === "tool") {
+          append("<div class='tool'><span class='n'>" + escape(ev.name || "tool") + "</span> " + escape(JSON.stringify(ev.args || {}).slice(0, 180)) + "</div>");
+        } else if (ev.type === "tool_result") {
+          append("<div class='tool muted'>" + escape(ev.name) + " → " + escape((ev.preview || "").slice(0, 240)) + "</div>");
+        } else if (ev.type === "todos") {
+          renderTodos(ev.todos);
+        } else if (ev.type === "patch") {
+          lastPatches.push(ev);
+          live.insertAdjacentHTML("beforeend", "<div class='diff'><h4>" + escape(ev.path) + (ev.written ? " · written" : "") + "</h4><pre>" + colorDiff(ev.before || "", ev.after || "") + "</pre></div>");
+        } else if (ev.type === "complete") {
+          if (ev.session) sessionId = ev.session;
+          lastPatches = ev.patches || lastPatches;
+          $("apply").disabled = lastPatches.length === 0 || !!ev.trusted_write;
+          if (ev.plan && ev.plan.length) {
+            showPlan(ev.plan.map((s) => "- " + s).join("\n"));
+            append("<div class='card' id='planCard'>Plan ready — open Plan tab</div>");
+            $("planCard").onclick = () => tab("plan");
+          }
+          renderTodos(ev.todos);
+          if (!acc && ev.reply) bubble.innerHTML = formatReply(ev.reply);
+          if (ev.usage && ev.usage.gen_tps) {
+            append("<p class='muted'>" + escape(String(ev.usage.gen_tps)) + " tok/s</p>");
+          }
+          if (ev.trusted_write && lastPatches.length) loadFiles();
+        } else if (ev.type === "error") {
+          append("<p class='err'>" + escape(ev.detail || "error") + "</p>");
+        }
+      });
+    } catch (e) { append("<p class='err'>" + escape(e.message) + "</p>"); }
+    generating = false;
+    $("send").disabled = false;
+    schedulePoll();
+  }
+  $("cancelGen").onclick = async () => {
+    try { await api("POST", "/api/cancel", {}); } catch (e) { append("<p class='err'>" + escape(e.message) + "</p>"); }
+  };
+  $("apply").onclick = async () => {
+    if (!lastPatches.length) return;
+    $("apply").disabled = true;
+    try {
+      const d = await api("POST", "/api/apply", { workspace: workspace(), patches: lastPatches });
+      lastPatches = [];
+      append("<p>Wrote: " + escape((d.written || []).join(", ")) + "</p>");
+      await loadFiles();
+      if (openPath) await openFile(openPath);
+    } catch (e) {
+      $("apply").disabled = false;
+      append("<p class='err'>" + escape(e.message) + "</p>");
+    }
+  };
+  $("gitStatus").onclick = async () => {
+    try {
+      const d = await api("GET", "/api/git/status?workspace=" + encodeURIComponent(workspace()));
+      append("<div class='who'>Git</div><pre>" + escape(clipText(d.output || "", 4000)) + "</pre>");
+    } catch (e) { append("<p class='err'>" + escape(e.message) + "</p>"); }
+  };
+  $("gitCommit").onclick = async () => {
+    const message = $("commitMsg").value.trim();
+    if (!message) { $("settings").classList.add("open"); append("<p class='err'>Set commit message in settings.</p>"); return; }
+    try {
+      const d = await api("POST", "/api/git/commit", { workspace: workspace(), message });
+      append("<div class='who'>Git</div><pre>" + escape(clipText(d.output || "", 4000)) + "</pre>");
+    } catch (e) { append("<p class='err'>" + escape(e.message) + "</p>"); }
+  };
+  $("pwSnap").onclick = async () => {
+    const url = location.origin + "/";
+    if (!confirm("Snapshot isolated Playwright on " + url + "?")) return;
+    try {
+      const d = await api("POST", "/api/browser/snapshot", { url, confirm: true });
+      append("<div class='who'>Browser</div><pre>" + escape(JSON.stringify(d, null, 2)) + "</pre>");
+    } catch (e) { append("<p class='err'>" + escape(e.message) + "</p>"); }
+  };
+  $("gitPush").onclick = async () => {
+    if (!confirm("Push this workspace to remotes?")) return;
+    try {
+      const d = await api("POST", "/api/git/push", { workspace: workspace(), confirm: true });
+      append("<div class='who'>Git</div><pre>" + escape(clipText(d.output || "", 4000)) + "</pre>");
+    } catch (e) { append("<p class='err'>" + escape(e.message) + "</p>"); }
+  };
+  $("importIde").onclick = async () => {
+    try {
+      const d = await api("POST", "/api/import-ide");
+      append("<div class='who'>Import</div><pre>" + escape((d.sources || []).join("\n")) + "</pre>");
+    } catch (e) { append("<p class='err'>" + escape(e.message) + "</p>"); }
+  };
+  async function refreshAccounts() {
+    const chip = [];
+    try {
+      const s = await api("GET", "/api/gh/status");
+      $("ghState").innerHTML = s.ok
+        ? ("Signed in as <b>" + escape(s.user || "") + "</b> · <a href='" + escape(s.profile || "#") + "' target='_blank' rel='noreferrer'>profile</a>")
+        : ("Not signed in" + (s.installed === false ? " — install GitHub CLI (gh)" : "") + (s.output ? "<div class='muted'>" + escape(clipText(s.output, 280)) + "</div>" : ""));
+      chip.push(s.user ? ("GH " + s.user) : "GH off");
+    } catch (e) {
+      $("ghState").innerHTML = "<span class='err'>" + escape(e.message) + "</span>";
+      chip.push("GH ?");
+    }
+    try {
+      const r = await api("GET", "/api/gh/repos");
+      if (!r.ok) {
+        $("ghRepos").innerHTML = "<p class='muted'>" + escape(r.output || "No repos") + "</p>";
+      } else {
+        const rows = (r.repos || []).map((repo) => {
+          const id = repo.nameWithOwner || repo.name || "";
+          const vis = repo.visibility || (repo.isPrivate ? "private" : "public");
+          return "<tr><td><a href='" + escape(repo.url || "#") + "' target='_blank' rel='noreferrer'>" + escape(id) + "</a></td>"
+            + "<td><span class='pill" + (vis === "private" || vis === "PRIVATE" ? " priv" : "") + "'>" + escape(vis) + "</span></td>"
+            + "<td><button type='button' class='gh-clone' data-repo='" + escape(id) + "'>Clone</button></td></tr>";
+        }).join("");
+        $("ghRepos").innerHTML = rows
+          ? "<table><tr><th>Repo</th><th>Vis</th><th></th></tr>" + rows + "</table>"
+          : "<p class='muted'>No repos yet</p>";
+        $("ghRepos").querySelectorAll(".gh-clone").forEach((b) => {
+          b.onclick = () => cloneGh(b.dataset.repo);
+        });
+      }
+    } catch (e) {
+      $("ghRepos").innerHTML = "<p class='err'>" + escape(e.message) + "</p>";
+    }
+    try {
+      const w = await api("GET", "/api/hf/whoami");
+      $("hfState").innerHTML = w.ok
+        ? ("Signed in as <b>" + escape(w.user || "") + "</b> · <a href='" + escape(w.profile || "#") + "' target='_blank' rel='noreferrer'>profile</a>")
+        : ("Not signed in" + (w.output ? "<div class='muted'>" + escape(clipText(w.output, 280)) + "</div>" : ""));
+      chip.push(w.ok && w.user ? ("HF " + w.user) : "HF off");
+    } catch (e) {
+      $("hfState").innerHTML = "<span class='err'>" + escape(e.message) + "</span>";
+      chip.push("HF ?");
+    }
+    try {
+      const m = await api("GET", "/api/hf/models");
+      const rows = (m.models || []).map((mod) => {
+        const vis = mod.private ? "private" : "public";
+        return "<tr><td><a href='" + escape(mod.url || ("https://huggingface.co/" + (mod.id || ""))) + "' target='_blank' rel='noreferrer'>" + escape(mod.id || "") + "</a></td>"
+          + "<td><span class='pill" + (mod.private ? " priv" : "") + "'>" + vis + "</span></td></tr>";
+      }).join("");
+      $("hfRepos").innerHTML = rows
+        ? "<table><tr><th>Model</th><th>Vis</th></tr>" + rows + "</table>"
+        : "<p class='muted'>" + escape(m.output || "No model repos") + "</p>";
+    } catch (e) {
+      $("hfRepos").innerHTML = "<p class='err'>" + escape(e.message) + "</p>";
+    }
+    $("accChip").textContent = chip.join(" · ");
+  }
+  async function cloneGh(repo) {
+    if (!repo) return;
+    try {
+      const d = await api("POST", "/api/gh/clone", { repo });
+      $("ghState").insertAdjacentHTML("beforeend", "<div class='muted'>Cloned to " + escape(d.path || "") + "</div>");
+      if (d.path) {
+        $("workspace").value = d.path;
+        await loadFiles();
+      }
+    } catch (e) {
+      $("ghState").insertAdjacentHTML("beforeend", "<div class='err'>" + escape(e.message) + "</div>");
+    }
+  }
+  $("ghLoginToken").onclick = async () => {
+    const token = $("ghToken").value;
+    $("ghToken").value = "";
+    try {
+      await api("POST", "/api/gh/login", { token });
+      await refreshAccounts();
+    } catch (e) { $("ghState").innerHTML = "<span class='err'>" + escape(e.message) + "</span>"; }
+  };
+  $("ghLoginWeb").onclick = async () => {
+    try {
+      const d = await api("POST", "/api/gh/login-web");
+      $("ghState").textContent = d.message || "Finish login in the GitHub window, then Refresh.";
+    } catch (e) { $("ghState").innerHTML = "<span class='err'>" + escape(e.message) + "</span>"; }
+  };
+  $("ghLogout").onclick = async () => {
+    try { await api("POST", "/api/gh/logout"); await refreshAccounts(); }
+    catch (e) { $("ghState").innerHTML = "<span class='err'>" + escape(e.message) + "</span>"; }
+  };
+  $("ghCreate").onclick = async () => {
+    const name = $("ghNewName").value.trim();
+    if (!name) { $("ghState").innerHTML = "<span class='err'>Enter a repo name.</span>"; return; }
+    if (!confirm("Create private GitHub repo " + name + " from this workspace and push?")) return;
+    try {
+      const d = await api("POST", "/api/gh/create", { workspace: workspace(), name, confirm: true, public: false });
+      $("ghState").textContent = d.ok ? ("Created private " + name) : (d.output || "Create failed");
+      await refreshAccounts();
+    } catch (e) { $("ghState").innerHTML = "<span class='err'>" + escape(e.message) + "</span>"; }
+  };
+  $("ghClone").onclick = () => cloneGh($("ghCloneName").value.trim());
+  $("hfLoginToken").onclick = async () => {
+    const token = $("hfToken").value;
+    $("hfToken").value = "";
+    try {
+      await api("POST", "/api/hf/login", { token });
+      await refreshAccounts();
+    } catch (e) { $("hfState").innerHTML = "<span class='err'>" + escape(e.message) + "</span>"; }
+  };
+  $("hfLogout").onclick = async () => {
+    try { await api("POST", "/api/hf/logout"); await refreshAccounts(); }
+    catch (e) { $("hfState").innerHTML = "<span class='err'>" + escape(e.message) + "</span>"; }
+  };
+  $("hfCreate").onclick = async () => {
+    const name = $("hfNewName").value.trim();
+    if (!name) { $("hfState").innerHTML = "<span class='err'>Enter ThunderrXD/name.</span>"; return; }
+    if (!confirm("Create private HF model repo " + name + "?")) return;
+    try {
+      const d = await api("POST", "/api/hf/create", { name, confirm: true, private: true });
+      $("hfState").textContent = d.ok ? ("Created " + (d.repo_id || name)) : (d.output || "Create failed");
+      await refreshAccounts();
+    } catch (e) { $("hfState").innerHTML = "<span class='err'>" + escape(e.message) + "</span>"; }
+  };
+  $("hfUpload").onclick = async () => {
+    const path = $("hfFile").value.trim();
+    const repo_id = $("hfRepoId").value.trim();
+    if (!path || !repo_id) { $("hfState").innerHTML = "<span class='err'>Need file path and repo id.</span>"; return; }
+    if (!confirm("Upload this file to Hugging Face " + repo_id + "?")) return;
+    try {
+      const d = await api("POST", "/api/hf/upload", { path, repo_id, confirm: true });
+      $("hfState").textContent = d.ok ? ("Uploaded " + (d.file || "") + " → " + repo_id) : (d.output || "Upload failed");
+      await refreshAccounts();
+    } catch (e) { $("hfState").innerHTML = "<span class='err'>" + escape(e.message) + "</span>"; }
+  };
+  $("rebuildIndex").onclick = async () => {
+    try {
+      const d = await api("POST", "/api/index/rebuild", { workspace: workspace() });
+      append("<p class='muted'>Index files: " + escape(String(d.files)) + "</p>");
+    } catch (e) { append("<p class='err'>" + escape(e.message) + "</p>"); }
+  };
+  $("listSessions").onclick = async () => {
+    try {
+      const d = await api("GET", "/api/sessions");
+      let html = "<div class='who'>Sessions — click to resume</div>";
+      (d.sessions || []).forEach((s) => {
+        html += "<div class='card sess' data-id='" + escape(s.id) + "'>" + escape(s.id) + " · " + escape(s.mode || "") + " · " + escape(s.title || "") + "</div>";
+      });
+      if (!(d.sessions || []).length) html += "<p class='muted'>None yet</p>";
+      append(html);
+      thread.querySelectorAll(".sess").forEach((el) => {
+        el.onclick = async () => {
+          try {
+            const r = await api("POST", "/api/sessions/resume", { id: el.dataset.id });
+            sessionId = r.id;
+            if (r.mode) { mode = r.mode; [...$("modeBar").querySelectorAll("button")].forEach((b) => b.classList.toggle("active", b.dataset.mode === mode)); }
+            append("<p class='muted'>Resumed " + escape(r.id) + "</p><pre>" + escape(r.tail || r.summary || "") + "</pre>");
+          } catch (e) { append("<p class='err'>" + escape(e.message) + "</p>"); }
+        };
+      });
+    } catch (e) { append("<p class='err'>" + escape(e.message) + "</p>"); }
+  };
+
+  async function loadPrefs() {
+    try {
+      const p = await api("GET", "/api/prefs");
+      $("prefAutosave").checked = !!p.autosave;
+      $("prefRemember").checked = !!p.remember_close_choice;
+      $("prefFlushExit").checked = p.flush_on_exit !== false;
+      $("prefStats").checked = !!p.show_stats;
+      $("prefTrusted").checked = !!p.trusted_write;
+      $("statsPanel").classList.toggle("open", !!p.show_stats);
+    } catch (e) {}
+  }
+  async function savePrefs() {
+    try {
+      await api("POST", "/api/prefs", {
+        autosave: $("prefAutosave").checked,
+        remember_close_choice: $("prefRemember").checked,
+        flush_on_exit: $("prefFlushExit").checked,
+        show_stats: $("prefStats").checked,
+        trusted_write: $("prefTrusted").checked,
+      });
+      $("statsPanel").classList.toggle("open", $("prefStats").checked);
+    } catch (e) {}
+  }
+  $("prefAutosave").onchange = savePrefs;
+  $("prefRemember").onchange = savePrefs;
+  $("prefFlushExit").onchange = savePrefs;
+  $("prefStats").onchange = savePrefs;
+  $("prefTrusted").onchange = savePrefs;
+
+  window.showCloseDialog = async function showCloseDialog(kind) {
+    closeKind = kind || "chat";
+    try {
+      const p = await api("GET", "/api/prefs");
+      if (p.remember_close_choice && (p.close_choice === "save" || p.close_choice === "discard")) {
+        await finishClose(p.close_choice, false);
+        return;
+      }
+    } catch (e) {}
+    $("closeTitle").textContent = closeKind === "ide" ? "Close IDE" : "End chat";
+    $("closeSave").textContent = closeKind === "ide" ? "Close & save chat" : "Save chat";
+    $("closeDiscard").textContent = closeKind === "ide" ? "Close & don’t save" : "Don’t save";
+    $("closeModal").classList.add("open");
+  };
+  async function finishClose(action, remember) {
+    $("closeModal").classList.remove("open");
+    try {
+      try { await api("POST", "/api/cancel", {}); } catch (e) {}
+      const d = await api("POST", "/api/chat/end", {
+        action, close: closeKind === "ide", remember: !!remember,
+      });
+      if (action === "discard") {
+        thread.innerHTML = "<div class='msg muted'>Chat discarded. Next message starts a new in-memory session.</div>";
+        sessionId = "";
+        lastPatches = [];
+        $("apply").disabled = true;
+        renderTodos([]);
+      } else {
+        append("<p class='muted'>Saved. " + escape(d.message || "") + "</p>");
+        sessionId = "";
+      }
+      await pollStats();
+      if (closeKind === "ide") {
+        try { await api("POST", "/api/flush", { save: false, force: true }); } catch (e) {}
+        if (window.pywebview && window.pywebview.api && window.pywebview.api.close_app) {
+          window.pywebview.api.close_app();
+        }
+      }
+    } catch (e) { append("<p class='err'>" + escape(e.message) + "</p>"); }
+  }
+  $("endChat").onclick = () => window.showCloseDialog("chat");
+  $("closeSave").onclick = () => finishClose("save", $("closeRemember").checked);
+  $("closeDiscard").onclick = () => finishClose("discard", $("closeRemember").checked);
+  $("closeCancel").onclick = () => $("closeModal").classList.remove("open");
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) clearTimeout(pollTimer);
+    else { pollStats(); schedulePoll(); }
+  });
+  window.addEventListener("resize", () => {
+    document.body.classList.add("os-resizing");
+    clearTimeout(pollTimer);
+    clearTimeout(winResizeTimer);
+    winResizeTimer = setTimeout(() => {
+      document.body.classList.remove("os-resizing");
+      schedulePoll();
+    }, 280);
+  });
+
+  function colorDiff(before, after) {
+    if (before === after) return "<span class='muted'>(unchanged)</span>";
+    const a = before.split("\n"), b = after.split("\n"), lines = [];
+    const n = Math.max(a.length, b.length);
+    for (let i = 0; i < n && lines.length < 80; i++) {
+      if (a[i] === b[i]) continue;
+      if (a[i] !== undefined) lines.push("<span class='del'>- " + escape(a[i]) + "</span>");
+      if (b[i] !== undefined) lines.push("<span class='add'>+ " + escape(b[i]) + "</span>");
+    }
+    return lines.join("\n") || "<span class='muted'>(replaced)</span>";
+  }
+  function escape(s) {
+    return String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  }
+  function formatReply(text) {
+    let t = String(text || "").replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+    try {
+      const m = t.match(/```(?:json)?\s*([\s\S]*?)```/);
+      const blob = (m ? m[1] : t).trim();
+      const data = JSON.parse(blob);
+      if (Array.isArray(data) && data[0] && data[0].value != null) {
+        t = data.map((x) => x.value).filter(Boolean).join("\n");
+      } else if (data && typeof data === "object") {
+        t = String(data.reply || data.answer || data.value || data.text || t);
+      }
+    } catch (e) {}
+    const parts = String(t).split(/```/);
+    let html = "";
+    parts.forEach((chunk, i) => {
+      if (i % 2 === 1) {
+        const nl = chunk.indexOf("\n");
+        const body = nl >= 0 ? chunk.slice(nl + 1) : chunk;
+        html += "<pre>" + escape(body.replace(/\n$/, "")) + "</pre>";
+      } else if (chunk.trim()) {
+        html += "<p>" + escape(chunk.trim()).replace(/\n/g, "<br>") + "</p>";
+      }
+    });
+    return html || "<p></p>";
+  }
+
+  (async () => {
+    await Promise.all([pollStats(), loadFiles(), loadPrefs(), loadModels()]);
+    await openFile("hello.py", true);
+    schedulePoll();
+  })();
+</script>
+</body>
+</html>

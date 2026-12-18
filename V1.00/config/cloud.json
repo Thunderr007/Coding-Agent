@@ -1,0 +1,8 @@
+{
+  "enabled": false,
+  "base_url": "",
+  "api_key_env": "OPENAI_API_KEY",
+  "cap_usd": 5.0,
+  "spent_usd": 0.0,
+  "note": "Official OpenAI-compatible fallback only. Off until enabled. Spend cap is local bookkeeping."
+}

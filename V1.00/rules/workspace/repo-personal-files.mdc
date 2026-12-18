@@ -1,0 +1,36 @@
+---
+description: Repo personal files to GitHub; large Modelfile GGUFs go to Hugging Face
+alwaysApply: true
+---
+
+# Repo my personal files
+
+When the user says **repo my personal files**, **repo my files**, **repo my personal projects**, **update my personal files**, **sync personal projects**, or similar:
+
+**Full permission applies** — see `repo-full-permission.mdc`. Do not ask mid-run; finish, then summarize changes.
+
+## GitHub (code + project files)
+
+1. Work only in `C:\Kal new\Personal Projects` (existing git rules still apply).
+2. Stage and push **all** changed/untracked project files to the private GitHub repo `Thunderr007/Personal-Projects`, except the exclusions below.
+3. New GitHub remotes under this phrase: create **private** without asking (public only if user said public). Outside this phrase, follow `repo-visibility.mdc`.
+4. Do not commit secrets (`.env`, tokens, credential files).
+5. No AI/Cursor attribution — user is sole contributor (`no-cursor-coauthor.mdc`).
+
+## Modelfile / large model weights → Hugging Face (not GitHub)
+
+For anything under `Personal Projects/Agent for Hospital systems/Modelfile/`, FineTune `**/gguf/`, adapters, and similar:
+
+- **Never** upload or commit the full large `.gguf` / `.guff` (or split `gguf_parts`) to GitHub.
+- Keep `*.gguf` and large `adapter_model.safetensors` gitignored on GitHub.
+- Upload weights to Hugging Face under **`ThunderrXD`**: https://huggingface.co/ThunderrXD
+- Prefer matching versioned private repos (e.g. `…V1.00.Q4_K_M`, `…V1.01.Q4_K_M`); create/update private without asking when this phrase is used.
+- Keep GitHub↔HF cross-links in READMEs / model cards (code on GH, weights on HF).
+- Still sync small Modelfile-adjacent text on GitHub: recipes, READMEs pointing at HF — not the weights.
+
+## Phrase cheat sheet
+
+| User says | Do this |
+|-----------|---------|
+| repo my files / personal files / personal projects | Full-perm GitHub sync + HF for new/changed GGUF/adapters; end with change report |
+| repo / upload a model | Hugging Face only (ThunderrXD), not GitHub weights |

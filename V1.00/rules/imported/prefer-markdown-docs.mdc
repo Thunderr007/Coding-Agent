@@ -1,0 +1,36 @@
+---
+description: Prefer converted Markdown over raw PDF/DOCX to reduce token use
+alwaysApply: true
+---
+
+# Prefer converted Markdown
+
+When asked to read, summarize, answer from, or otherwise work with a convertible document
+(PDF, DOCX, PPTX, DOC, etc.), always prefer a converted `.md` over the raw file.
+
+## Locations
+
+- Converted docs: `C:\Kal new\Tools\markdown tool\converted`
+- Converter: `C:\Kal new\Tools\markdown tool\convert.py`
+- Converted PDFs: `C:\Kal new\Tools\pdf tool\converted`
+- PDF converter: `C:\Kal new\Tools\pdf tool\convert.py`
+
+Do not treat the tool’s own files as vault docs (`convert.py`, `requirements.txt`, `.bat`, `style.css`, the tool `README.md`). Converted output lives only in each tool’s `converted` folder.
+
+## Workflow
+
+1. Check `C:\Kal new\Tools\markdown tool\converted` for a matching `.md` (same basename, e.g. `report.pdf` → `report.md`).
+2. If it exists: read **only** that `.md`. Do not open the raw PDF/DOCX/PPTX/etc.
+3. If it does not exist: convert, then read only the new `.md`:
+
+```bat
+python "C:\Kal new\Tools\markdown tool\convert.py" "FULL_PATH_TO_SOURCE"
+```
+
+4. Prefer `@Tools/markdown tool/converted/...` in follow-ups.
+5. Never dump a raw document extract into chat when a converted `.md` is available.
+6. If the source was updated after the converted `.md`, reconvert before using it.
+
+## Why
+
+Clean Markdown is usually much smaller and less noisy than PDF/Office extracts, which saves tokens across chats.

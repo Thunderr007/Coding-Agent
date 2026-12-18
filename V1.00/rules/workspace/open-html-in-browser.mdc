@@ -1,0 +1,16 @@
+---
+description: Open HTML files in Cursor's built-in browser when asked to preview/open
+alwaysApply: true
+---
+
+# Open HTML in Cursor Browser
+
+When the user asks to **open**, **preview**, or **view** an HTML file (e.g. `html note pad`, `*.html`):
+
+1. **Use Cursor's built-in browser** — Browser Tab MCP (`browser_navigate`) or Simple Browser — **not** `Start-Process`, `xdg-open`, or the system default app.
+2. **Build a `file://` URL** with proper path encoding (spaces → `%20`).
+3. **Prefer the `.html` extension** if the file has none and the browser won't render it.
+4. **If Browser MCP is unavailable**, tell the user to enable **Settings → Tools & MCP → Browser Automation → Browser Tab**, then retry — do not fall back to the OS browser without saying so.
+
+Example: open `College programs/html note pad` → navigate to  
+`file:///C:/Kal%20new/Personal%20Projects/College%20programs/html%20note%20pad`

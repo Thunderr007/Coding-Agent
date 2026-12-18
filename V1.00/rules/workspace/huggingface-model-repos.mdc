@@ -1,0 +1,22 @@
+---
+description: Hugging Face model hosting defaults for ThunderrXD
+alwaysApply: true
+---
+
+# Hugging Face Model Repos
+
+When the user asks to **repo**, **upload**, **push**, or **save a model** (GGUF, adapters, checkpoints, weights):
+
+- Host on Hugging Face under profile **`ThunderrXD`**: https://huggingface.co/ThunderrXD
+- Create or update a **model** repo on that profile (not GitHub for weights).
+- **Do not** store model weights or GGUF split parts on GitHub; use Hugging Face instead.
+- When the user says **repo my personal files** / **repo my files** / **repo my personal projects**, sync code to GitHub per `repo-personal-files.mdc`, send large weights to HF, and follow **`repo-full-permission.mdc`** (no mid-run private-confirm; summarize at end).
+- **Local staging & docs:** put model cards, Modelfile copies for upload, and HF notes under `C:\Kal new\REPO\huggingface\` — never under `Personal Projects`. Update `REPO\HUGGINGFACE.md` when adding a repo.
+- **Private (default):**
+  - Under **repo my files** (and aliases): create/update private HF repos **without asking**.
+  - Otherwise: ask once — “I’ll create this as a private HF model repo — confirm?”
+- **Public:** Only if the user explicitly asks to publish publicly; then create public without the private-confirm step.
+- Prefer uploading the full assembled `.gguf` (or other weights) plus any `Modelfile` / notes the user points at.
+- Follow the progress-visibility rule for multi-GB uploads.
+- Never commit Hugging Face tokens. Use `hf auth login` or `HF_TOKEN` only.
+- Model cards/READMEs: no Cursor/AI attribution — user only.

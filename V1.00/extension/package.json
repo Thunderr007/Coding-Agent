@@ -1,0 +1,45 @@
+{
+  "name": "personal-coding-agent",
+  "displayName": "Personal Coding Agent",
+  "description": "Local Ollama coding agent: plan, diffs, git, Simple Browser.",
+  "version": "1.0.0",
+  "publisher": "thunderr007",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": ["Other"],
+  "activationEvents": [
+    "onView:codingAgent.sidebar"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "codingAgent",
+          "title": "Coding Agent",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "codingAgent": [
+        {
+          "type": "webview",
+          "id": "codingAgent.sidebar",
+          "name": "Agent"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "codingAgent.openSimpleBrowser",
+        "title": "Coding Agent: Preview in Simple Browser"
+      },
+      {
+        "command": "codingAgent.openExternal",
+        "title": "Coding Agent: Open in System Browser"
+      }
+    ]
+  }
+}

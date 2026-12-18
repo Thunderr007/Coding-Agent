@@ -1,0 +1,53 @@
+{
+  "ask": {
+    "model": "qwen3.5:9b",
+    "num_ctx": 8192,
+    "keep_alive": "15m",
+    "tools": [],
+    "write": false,
+    "terminal": false,
+    "think": false
+  },
+  "code": {
+    "model": "qwen3.5:9b",
+    "num_ctx": 8192,
+    "num_predict": 4096,
+    "keep_alive": "15m",
+    "tools": ["list_dir", "read_range", "search", "write_file", "apply_patch", "run", "git_status", "set_todos"],
+    "write": true,
+    "terminal": true,
+    "think": false
+  },
+  "edit": {
+    "model": "qwen2.5-coder:7b",
+    "num_ctx": 8192,
+    "keep_alive": "10m",
+    "tools": ["read_range", "search", "write_file", "apply_patch"],
+    "write": "patch",
+    "terminal": false,
+    "think": false
+  },
+  "plan": {
+    "model": "hf.co/unsloth/Qwen3.6-35B-A3B-GGUF:UD-Q4_K_M",
+    "num_ctx": 32768,
+    "keep_alive": "0",
+    "tools": ["list_dir", "read_range", "search", "set_todos"],
+    "write": "plan_file",
+    "terminal": false,
+    "think": false,
+    "heavy": true,
+    "fallback": "qwen3.5:9b"
+  },
+  "quick": {
+    "model": "qwen3:8b",
+    "num_ctx": 4096,
+    "keep_alive": "10m",
+    "tools": [],
+    "write": false,
+    "terminal": false,
+    "think": false
+  },
+  "flush": {
+    "command": true
+  }
+}
